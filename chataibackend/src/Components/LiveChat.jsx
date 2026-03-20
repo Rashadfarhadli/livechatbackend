@@ -11,41 +11,29 @@ export default function LiveChat() {
   }, [messages]);
 
   const handleSend = async () => {
-    if (!input.trim()) return;
+  if (!input.trim()) return;
 
-    const userText = input;
-    setMessages((prev) => [...prev, { text: userText, from: "user" }]);
-    setInput("");
+  const userText = input;
+  setMessages((prev) => [...prev, { text: userText, from: "user" }]);
+  setInput("");
 
-    try {
+  try {
+    // UNUTMA: Linkin sonuna /chat mütləq əlavə olunmalıdır!
     const res = await fetch("https://livechattt.vercel.app/chat", { 
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({ message: userText }),
-});
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: userText }),
+    });
 
-      if (!res.ok) throw new Error("Server xətası");
+    if (!res.ok) throw new Error("Server cavab vermir");
 
-      const data = await res.json();
+    const data = await res.json();
+    setMessages((prev) => [...prev, { text: data.reply, from: "bot", redirect: data.redirect }]);
 
-      setMessages((prev) => [
-        ...prev,
-        { 
-          text: data.reply, 
-          from: "bot", 
-          redirect: data.redirect || null 
-        },
-      ]);
-    } catch (err) {
-      console.error(err);
-      setMessages((prev) => [
-        ...prev,
-        { text: "Bağlantı xətası. Serverin işlədiyindən əmin olun.", from: "bot" },
-      ]);
-    }
-  };
+  } catch (err) {
+    setMessages((prev) => [...prev, { text: "Bağlantı problemi yarandı. Lütfən bir az sonra yoxlayın.", from: "bot" }]);
+  }
+};
 
   return (
     <div className="fixed bottom-5 right-5 z-50 font-sans">
