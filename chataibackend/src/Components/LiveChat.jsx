@@ -24,7 +24,7 @@ export default function LiveChat() {
 
     try {
       // QEYD: Deploy etdikdən sonra localhost-u real backend linki ilə əvəz et!
-      const res = await fetch("http://localhost:5000/chat", {
+      const res = await fetch("https://livechattt.vercel.app/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: input })
