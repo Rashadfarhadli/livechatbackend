@@ -18,7 +18,7 @@ export default function LiveChat() {
     setInput("");
 
     try {
-      const res = await fetch("https://livechatbackend-htyw.vercel.app/", {
+      const res = await fetch("https://livechattt.vercel.app/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
