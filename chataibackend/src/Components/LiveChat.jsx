@@ -18,13 +18,13 @@ export default function LiveChat() {
     setInput("");
 
     try {
-      const res = await fetch("https://livechattt.vercel.app/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ message: userText }),
-      });
+    const res = await fetch("https://livechattt.vercel.app/chat", { 
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ message: userText }),
+});
 
       if (!res.ok) throw new Error("Server xətası");
 
