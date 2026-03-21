@@ -16,28 +16,33 @@ export default function LiveChat() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleSend = async () => {
+const handleSend = async () => {
     if (!input.trim()) return;
-    const newMsg = { text: input, from: "user" };
+    const userText = input;
+    const newMsg = { text: userText, from: "user" };
     setMessages(prev => [...prev, newMsg]);
     setInput("");
 
     try {
-      // QEYD: Deploy etdikdən sonra localhost-u real backend linki ilə əvəz et!
       const res = await fetch("https://livechattt.vercel.app/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: input })
+        body: JSON.stringify({ message: userText })
       });
       const data = await res.json();
 
-      if (data.redirect) {
-        setTawkOpen(true);
+      // Botun cavabını göstər
+      setMessages(prev => [...prev, { text: data.reply, from: "bot" }]);
+
+      // --- AVTOMATİK OPERATORA KEÇİD ---
+      if (data.redirect === true) {
+        setTimeout(() => {
+          setTawkOpen(true); // Tawk.to iframe-ini avtomatik açır
+        }, 1500); // 1.5 saniyə sonra açılır ki, müştəri mesajı oxuya bilsin
       }
 
-      setMessages(prev => [...prev, { text: data.reply, from: "bot" }]);
     } catch {
-      setMessages(prev => [...prev, { text: "Server xətası baş verdi. Lütfən yenidən yoxlayın.", from: "bot" }]);
+      setMessages(prev => [...prev, { text: "Serverlə əlaqə kəsildi.", from: "bot" }]);
     }
   };
 
