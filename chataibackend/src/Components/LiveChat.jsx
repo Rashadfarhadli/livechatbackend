@@ -22,7 +22,7 @@ export default function LiveChat() {
     setIsTyping(true); // Botun "düşünmə" animasiyası
 
     try {
-      const res = await fetch("https://livechattt.vercel.app/chat", {
+      const res = await fetch("https://livechat-el9x.vercel.app/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: userText })
