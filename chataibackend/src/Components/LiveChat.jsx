@@ -14,36 +14,53 @@ export default function LiveChat() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleSend = async () => {
-    if (!input.trim()) return;
-    const userText = input;
-    setMessages(prev => [...prev, { text: userText, from: "user" }]);
-    setInput("");
-    setIsTyping(true); // Botun "düşünmə" animasiyası
+ const handleSend = async () => {
+  if (!input.trim()) return;
 
-    try {
-      const res = await fetch("https://livechat-sn63.vercel.app/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: userText })
-      });
-      const data = await res.json();
+  const userText = input;
 
-      setIsTyping(false);
-      setMessages(prev => [...prev, { 
-        text: data.reply, 
-        from: "bot", 
-        mapLink: data.mapLink 
-      }]);
+  // 1. Mövcud mesajları AI-nın başa düşəcəyi "history" formatına salırıq
+  // (user -> user, bot -> assistant)
+  const chatHistory = messages.map(m => ({
+    role: m.from === "user" ? "user" : "assistant",
+    content: m.text
+  }));
 
-      if (data.redirect === true) {
-        setTimeout(() => setTawkOpen(true), 1500);
-      }
-    } catch {
-      setIsTyping(false);
-      setMessages(prev => [...prev, { text: "Bağlantı xətası.", from: "bot" }]);
+  // 2. İstifadəçinin yeni mesajını ekrana dərhal əlavə edirik
+  setMessages(prev => [...prev, { text: userText, from: "user" }]);
+  setInput("");
+  setIsTyping(true);
+
+  try {
+    const res = await fetch("https://livechat-6u24.vercel.app/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ 
+        message: userText, 
+        history: chatHistory // Bax bu hissə bütün söhbəti backend-ə göndərir!
+      })
+    });
+    
+    const data = await res.json();
+    setIsTyping(false);
+
+    // 3. Botun cavabını ekranda göstəririk
+    setMessages(prev => [...prev, { 
+      text: data.reply, 
+      from: "bot", 
+      mapLink: data.mapLink 
+    }]);
+
+    // Əgər operatora yönləndirmə varsa:
+    if (data.redirect === true) {
+      setTimeout(() => setTawkOpen(true), 1500);
     }
-  };
+
+  } catch (error) {
+    setIsTyping(false);
+    setMessages(prev => [...prev, { text: "Bağlantı xətası.", from: "bot" }]);
+  }
+};
 
   return (
     <div className="fixed bottom-8 right-8 z-50 font-sans tracking-tight text-slate-900">
