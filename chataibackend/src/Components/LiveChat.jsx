@@ -9,75 +9,83 @@ export default function LiveChat() {
   const messagesEndRef = useRef(null);
   const [tawkOpen, setTawkOpen] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
+  const [isWaitingForResponse, setIsWaitingForResponse] = useState(false); // Yeni state
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
- const handleSend = async () => {
-  if (!input.trim()) return;
+  const handleSend = async () => {
+    // Əgər input boşdursa və ya artıq cavab gözlənilirsə, göndərmə
+    if (!input.trim() || isWaitingForResponse) return;
 
-  const userText = input;
+    const userText = input;
 
-  // 1. Mövcud mesajları AI-nın başa düşəcəyi "history" formatına salırıq
-  // (user -> user, bot -> assistant)
-  const chatHistory = messages.map(m => ({
-    role: m.from === "user" ? "user" : "assistant",
-    content: m.text
-  }));
+    const chatHistory = messages.map(m => ({
+      role: m.from === "user" ? "user" : "assistant",
+      content: m.text
+    }));
 
-  // 2. İstifadəçinin yeni mesajını ekrana dərhal əlavə edirik
-  setMessages(prev => [...prev, { text: userText, from: "user" }]);
-  setInput("");
-  setIsTyping(true);
+    setMessages(prev => [...prev, { text: userText, from: "user" }]);
+    setInput("");
+    setIsTyping(true);
+    setIsWaitingForResponse(true); // İndi input deaktiv olur
 
-  try {
-    const res = await fetch("https://livechat-6u24.vercel.app/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ 
-        message: userText, 
-        history: chatHistory // Bax bu hissə bütün söhbəti backend-ə göndərir!
-      })
-    });
-    
-    const data = await res.json();
-    setIsTyping(false);
+    try {
+      const res = await fetch("https://livechat-6u24.vercel.app/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          message: userText, 
+          history: chatHistory 
+        })
+      });
+      
+      const data = await res.json();
+      setIsTyping(false);
 
-    // 3. Botun cavabını ekranda göstəririk
-    setMessages(prev => [...prev, { 
-      text: data.reply, 
-      from: "bot", 
-      mapLink: data.mapLink 
-    }]);
+      setMessages(prev => [...prev, { 
+        text: data.reply, 
+        from: "bot", 
+        mapLink: data.mapLink 
+      }]);
 
-    // Əgər operatora yönləndirmə varsa:
-    if (data.redirect === true) {
-      setTimeout(() => setTawkOpen(true), 1500);
+      if (data.redirect === true) {
+        setTimeout(() => setTawkOpen(true), 1500);
+      }
+
+    } catch (error) {
+      setIsTyping(false);
+      setMessages(prev => [...prev, { text: "Bağlantı xətası.", from: "bot" }]);
+    } finally {
+      setIsWaitingForResponse(false); // Cavab gəldi, input yenidən aktiv olur
     }
-
-  } catch (error) {
-    setIsTyping(false);
-    setMessages(prev => [...prev, { text: "Bağlantı xətası.", from: "bot" }]);
-  }
-};
+  };
 
   return (
     <div className="fixed bottom-8 right-8 z-50 font-sans tracking-tight text-slate-900">
       
-      {/* 🔘 Main Trigger Button */}
+      {/* 🔘 Main Trigger Button (AI Pulsing Style) */}
       <button
         onClick={() => setOpen(!open)}
-        className={`group relative w-16 h-16 rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.12)] flex items-center justify-center transition-all duration-500 ease-in-out transform hover:scale-105 active:scale-95 ${
+        className={`group relative w-16 h-16 rounded-full shadow-[0_8px_30px_rgba(30,64,175,0.3)] flex items-center justify-center transition-all duration-500 ease-in-out transform hover:scale-110 active:scale-95 ${
           open ? "bg-white ring-1 ring-slate-100" : "bg-blue-800"
         }`}
       >
+        {/* AI Ping/Pulse Effekti (Yalnız bağlı olanda) */}
+        {!open && (
+          <>
+            <span className="absolute inset-0 rounded-full bg-blue-600 animate-ping opacity-20"></span>
+            <span className="absolute inset-0 rounded-full bg-blue-700 animate-pulse opacity-30"></span>
+          </>
+        )}
+
         {open ? (
           <svg className="w-6 h-6 text-slate-500 transition-transform duration-300 rotate-0 group-hover:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
         ) : (
-          <img src={LOGO_URL} alt="Techbar" className="w-9 h-9 object-contain brightness-110" />
+          <img src={LOGO_URL} alt="Techbar" className="w-9 h-9 object-contain brightness-110 relative z-10" />
         )}
       </button>
 
@@ -95,7 +103,9 @@ export default function LiveChat() {
             </div>
             <div className="flex-1">
               <h3 className="font-bold text-[17px] text-slate-800 tracking-tight">Techbar Concierge</h3>
-              <p className="text-[12px] text-slate-400 font-medium">Həmişə onlayn</p>
+              <p className="text-[12px] text-slate-400 font-medium">
+                {isWaitingForResponse ? "Cavab gözlənilir..." : "Həmişə onlayn"}
+              </p>
             </div>
           </div>
 
@@ -141,22 +151,35 @@ export default function LiveChat() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Area */}
+          {/* Input Area - Deaktiv olma şərti əlavə edildi */}
           <div className="p-6 pt-2 bg-white/50">
-            <div className="relative flex items-center bg-[#F2F2F7] rounded-2xl p-1 focus-within:ring-2 focus-within:ring-slate-200 transition-all">
+            <div className={`relative flex items-center bg-[#F2F2F7] rounded-2xl p-1 transition-all ${
+              isWaitingForResponse ? "opacity-50" : "focus-within:ring-2 focus-within:ring-slate-200"
+            }`}>
                 <input 
                   type="text" 
-                  className="flex-1 bg-transparent border-none px-4 py-3 text-[14px] outline-none placeholder:text-slate-400 font-medium" 
-                  placeholder="Bir sual yazın..."
+                  className="flex-1 bg-transparent border-none px-4 py-3 text-[14px] outline-none placeholder:text-slate-400 font-medium disabled:cursor-not-allowed" 
+                  placeholder={isWaitingForResponse ? "Cavab gözlənilir..." : "Bir sual yazın..."}
                   value={input} 
                   onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSend()} 
+                  onKeyDown={(e) => e.key === "Enter" && !isWaitingForResponse && handleSend()}
+                  disabled={isWaitingForResponse} // AI cavab verənə qədər input deaktiv
                 />
-                <button onClick={handleSend} className="bg-black text-white w-10 h-10 rounded-xl flex items-center justify-center hover:opacity-80 transition-all active:scale-90 shrink-0 shadow-lg shadow-black/10">
+                <button 
+                  onClick={handleSend} 
+                  disabled={isWaitingForResponse || !input.trim()}
+                  className={`bg-black text-white w-10 h-10 rounded-xl flex items-center justify-center transition-all active:scale-90 shrink-0 shadow-lg shadow-black/10 ${
+                    isWaitingForResponse || !input.trim() 
+                      ? "opacity-40 cursor-not-allowed" 
+                      : "hover:opacity-80"
+                  }`}
+                >
                   <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
                 </button>
             </div>
-            <p className="text-[10px] text-center text-slate-300 mt-4 font-medium uppercase tracking-widest">Powered by Techbar AI</p>
+            <p className="text-[10px] text-center text-slate-300 mt-4 font-medium uppercase tracking-widest">
+              {isWaitingForResponse ? "Zəhmət olmasa gözləyin..." : "Powered by Techbar AI"}
+            </p>
           </div>
 
           {/* Tawk.to Full Screen Integration */}
